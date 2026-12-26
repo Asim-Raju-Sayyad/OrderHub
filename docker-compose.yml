@@ -1,0 +1,145 @@
+services:
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootc
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootc"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  service-registry:
+    build: ./service-registry
+    image: orderhub-service-registry:0.1
+    ports:
+      - "8762:8761"
+    env_file:
+      - ./service-registry/.env
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    build: ./api-gateway
+    image: orderhub-api-service:0.1
+    ports:
+      - "8091:8091"
+    env_file:
+      - ./api-gateway/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+  user-service:
+    build: ./user-service
+    image: orderhub-user-service:0.1
+    ports:
+      - "18081:8081"
+    env_file:
+      - ./user-service/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+  product-service:
+    build: ./product-service
+    image: orderhub-product-service:0.1
+    ports:
+      - "18082:8082"
+    env_file:
+      - ./product-service/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+  order-service:
+    build: ./order-service
+    image: orderhub-order-service:0.1
+    ports:
+      - "18083:8083"
+    env_file:
+      - ./order-service/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+  payment-service:
+    build: ./payment-service
+    image: orderhub-payment-service:0.1
+    ports:
+      - "18084:8084"
+    env_file:
+      - ./payment-service/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+  email-service:
+    build: ./email-service
+    image: orderhub-email-service:0.1
+    ports:
+      - "8085:8085"
+    env_file:
+      - ./email-service/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      service-registry:
+        condition: service_started
+
+volumes:
+  mysql_data:

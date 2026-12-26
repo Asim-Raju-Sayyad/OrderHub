@@ -1,0 +1,61 @@
+server:
+  port: 8085
+
+jwt:
+  secret: ${JWT_SECRET}
+
+spring:
+  application:
+    name: email-service
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${OH_MAIL_USERNAME:}
+    password: ${OH_MAIL_PASSWORD:}
+
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  rabbitmq:
+    host: ${OH_MQ_HOST}
+    port: ${OH_MQ_PORT}
+    username: ${OH_MQ_USERNAME}
+    password: ${OH_MQ_PASSWORD}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2000ms
+          multiplier: 2.0
+
+  datasource:
+    url: ${OH_EMAIL_DB_URL}
+    username: ${OH_EMAIL_DB_ID}
+    password: ${OH_EMAIL_DB_PASSWORD}
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://service-registry:8761/eureka/
+
+oh:
+  email:
+    queue: ${OH_EMAIL_QUEUE}
+    payment:
+      queue: oh_email_payment_queue
