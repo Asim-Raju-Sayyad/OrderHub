@@ -128,5 +128,5 @@ OrderHub-main
 
 ## 👨‍💻 Author
 
-**Syed Abdul Rahman**  
-Java Backend Developer
+**Sayyad Asim Raju**  
+
